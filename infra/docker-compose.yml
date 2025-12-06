@@ -1,0 +1,136 @@
+# Docker Compose configuration for Mental Health Classification System
+# TODO: Customize services based on your deployment needs
+# WHY: Orchestrates multiple services (API, webapp, optional monitoring)
+# SECURITY: Use environment variables for secrets, not hardcoded values
+
+version: '3.8'
+
+services:
+  # API Inference Server
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: production
+    # TODO: Specify build context and Dockerfile path
+    # WHY: Build API server container
+    # SECURITY: Validate build context doesn't include sensitive files
+    
+    container_name: mental-health-api
+    # TODO: Set container name
+    # WHY: Easier identification and management
+    
+    ports:
+      - "8000:8000"
+    # TODO: Map container port to host port
+    # WHY: Access API from host machine
+    # SECURITY: Consider using reverse proxy instead of exposing directly
+    
+    environment:
+      # TODO: Set environment variables
+      # WHY: Configure API without modifying code
+      # HINT: - MODEL_PATH=/app/models/production_model.pkl
+      # HINT: - MODEL_TYPE=baseline
+      # HINT: - LOG_LEVEL=INFO
+      # SECURITY: Use environment variables for secrets, load from .env file
+    
+    volumes:
+      # TODO: Mount model directory (if models are on host)
+      # WHY: Load models from host or shared volume
+      # HINT: - ../models:/app/models:ro
+      # SECURITY: Use read-only mounts where possible
+    
+    restart: unless-stopped
+    # TODO: Restart policy
+    # WHY: Auto-restart on failure
+    
+    healthcheck:
+      # TODO: Health check configuration
+      # WHY: Monitor service health
+      # HINT: test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      # HINT: interval: 30s
+      # HINT: timeout: 10s
+      # HINT: retries: 3
+      # SECURITY: Health check should not expose sensitive info
+
+  # Streamlit Web Application (optional)
+  webapp:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.webapp
+      # TODO: Create separate Dockerfile for webapp or reuse base
+      # WHY: Webapp has different requirements
+      # SECURITY: Minimal dependencies for webapp
+    
+    container_name: mental-health-webapp
+    ports:
+      - "8501:8501"
+    # TODO: Map Streamlit port
+    # WHY: Access webapp from browser
+    
+    environment:
+      # TODO: Set webapp environment variables
+      # HINT: - API_URL=http://api:8000
+      # SECURITY: Use internal service names for service-to-service communication
+    
+    depends_on:
+      - api
+    # TODO: Start API before webapp
+    # WHY: Webapp depends on API being available
+    
+    restart: unless-stopped
+
+  # Optional: PostgreSQL database for model registry/metadata
+  # TODO: Uncomment if using database for model versioning
+  # db:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     POSTGRES_DB: model_registry
+  #     POSTGRES_USER: ${DB_USER}
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   SECURITY: Use environment variables for database credentials
+
+  # Optional: Prometheus for monitoring (if configured)
+  # TODO: Uncomment if using Prometheus monitoring
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./prometheus.yml:/etc/prometheus/prometheus.yml
+  #   SECURITY: Restrict Prometheus access
+
+  # Optional: Grafana for visualization (if configured)
+  # TODO: Uncomment if using Grafana
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+  #   SECURITY: Use strong passwords, change default credentials
+
+# Optional: Named volumes for persistent data
+# volumes:
+#   postgres_data:
+#     # TODO: Define volumes for persistent storage
+#     # WHY: Persist data across container restarts
+#     # SECURITY: Secure volume permissions
+
+# Optional: Networks for service isolation
+# networks:
+#   frontend:
+#     # TODO: Define networks for service isolation
+#     # WHY: Control service communication
+#     # SECURITY: Limit inter-service communication
+
+# TODO: Add .env file with secrets
+# WHY: Store sensitive configuration separately
+# SECURITY: Add .env to .gitignore, never commit secrets
+# Example .env:
+# DB_USER=admin
+# DB_PASSWORD=changeme
+# GRAFANA_PASSWORD=changeme
+

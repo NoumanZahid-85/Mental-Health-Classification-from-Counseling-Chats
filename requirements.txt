@@ -1,0 +1,83 @@
+# Core Dependencies for Mental Health Classification System
+# TODO: Pin exact versions for production: package==1.2.3
+# WHY: Reproducible builds and deployments
+# SECURITY: Regularly update dependencies to patch vulnerabilities
+
+# Data Processing
+pandas>=1.5.0,<2.0.0
+numpy>=1.23.0,<2.0.0
+
+# Machine Learning
+scikit-learn>=1.2.0,<2.0.0
+# TODO: Add PyTorch for LSTM model (uncomment if using)
+# torch>=2.0.0
+# torchvision>=0.15.0
+
+# Transformers for BERT (uncomment if using BERT)
+# transformers>=4.30.0
+# datasets>=2.12.0
+# tokenizers>=0.13.0
+
+# NLP and Text Processing
+spacy>=3.5.0
+# TODO: Download spaCy model separately: python -m spacy download en_core_web_sm
+# WHY: Needed for PII masking (name detection)
+# SECURITY: Validate spaCy model source
+
+# Feature Engineering
+sentence-transformers>=2.2.0  # Optional, for embeddings
+
+# Model Explainability
+lime>=0.2.0.1
+shap>=0.41.0
+
+# API and Web Framework
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+pydantic>=2.0.0
+# TODO: Add rate limiting if needed
+# slowapi>=0.1.9
+
+# Web Application
+streamlit>=1.25.0
+requests>=2.31.0
+
+# Configuration
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# Experiment Tracking (optional, uncomment if using)
+# mlflow>=2.5.0
+# dvc>=3.0.0
+
+# Data Version Control (optional, uncomment if using)
+# dvc[s3]>=3.0.0  # For S3 backend
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-asyncio>=0.21.0  # For async FastAPI tests
+
+# Code Quality
+black>=23.7.0
+flake8>=6.1.0
+isort>=5.12.0
+mypy>=1.5.0  # Optional, for type checking
+
+# Security
+bandit>=1.7.5  # Security linter
+safety>=2.3.5  # Dependency vulnerability scanner
+
+# Utilities
+tqdm>=4.65.0  # Progress bars
+python-dateutil>=2.8.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.15.0  # Optional, for interactive plots
+
+# TODO: Add any project-specific dependencies
+# WHY: Document all required packages
+# SECURITY: Review all dependencies for security vulnerabilities regularly
+

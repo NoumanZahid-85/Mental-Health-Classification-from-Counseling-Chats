@@ -1,0 +1,208 @@
+# GitHub Actions CI/CD Pipeline
+# TODO: Customize workflow based on your repository and deployment needs
+# WHY: Automate testing, linting, and deployment
+# SECURITY: Use GitHub Secrets for sensitive values, never hardcode credentials
+
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+    # TODO: Configure trigger branches
+    # WHY: Run CI on pushes to main branches
+    # SECURITY: Validate branch names
+  
+  pull_request:
+    branches: [ main, develop ]
+    # TODO: Run CI on PRs
+    # WHY: Verify PRs don't break existing functionality
+  
+  # TODO: Add scheduled runs for security scanning
+  # schedule:
+  #   - cron: '0 0 * * 0'  # Weekly
+
+jobs:
+  # Linting and Code Quality
+  lint:
+    name: Lint and Format Check
+    runs-on: ubuntu-latest
+    # TODO: Configure runner OS
+    # WHY: Consistent CI environment
+    
+    steps:
+      - uses: actions/checkout@v3
+        # TODO: Checkout repository code
+        # WHY: Access source code for linting
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+          # TODO: Match Python version to project requirements
+          # WHY: Use same Python version as development
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 black isort
+          # TODO: Install linting tools
+          # WHY: Code quality checks
+          # SECURITY: Pin tool versions for reproducibility
+      
+      - name: Run Black (code formatter)
+        run: black --check src/ tests/ webapp/
+        # TODO: Check code formatting
+        # WHY: Enforce consistent code style
+      
+      - name: Run Flake8 (linter)
+        run: flake8 src/ tests/ webapp/ --max-line-length=100 --extend-ignore=E203
+        # TODO: Run linter
+        # WHY: Catch code quality issues
+      
+      - name: Run isort (import sorter)
+        run: isort --check-only src/ tests/ webapp/
+        # TODO: Check import sorting
+        # WHY: Consistent import organization
+
+  # Unit Tests
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    # TODO: Consider matrix strategy for multiple Python versions
+    # strategy:
+    #   matrix:
+    #     python-version: ['3.9', '3.10', '3.11']
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+          # TODO: Install test dependencies
+          # WHY: Run test suite
+          # SECURITY: Pin dependency versions
+      
+      - name: Install spaCy model (for PII masking tests)
+        run: python -m spacy download en_core_web_sm
+        # TODO: Download required NLP models
+        # WHY: Some tests may require spaCy models
+      
+      - name: Run tests with coverage
+        run: |
+          pytest tests/ --cov=src --cov-report=xml --cov-report=html
+          # TODO: Run test suite with coverage
+          # WHY: Verify tests pass and measure coverage
+          # SECURITY: Tests should use only synthetic data
+      
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage.xml
+          # TODO: Upload coverage to codecov (optional)
+          # WHY: Track code coverage over time
+        # SECURITY: Coverage reports shouldn't contain sensitive data
+
+  # Security Scanning
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Run Bandit security linter
+        run: |
+          pip install bandit
+          bandit -r src/ -f json -o bandit-report.json || true
+          # TODO: Scan for security issues
+          # WHY: Find common security vulnerabilities
+          # SECURITY: Review and address security findings
+      
+      - name: Check for secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          # TODO: Scan for accidentally committed secrets
+          # WHY: Prevent credential leaks
+          # SECURITY: Critical for preventing security breaches
+      
+      - name: Dependency vulnerability scan
+        run: |
+          pip install safety
+          safety check --json || true
+          # TODO: Check for known vulnerabilities in dependencies
+          # WHY: Keep dependencies secure
+          # SECURITY: Update vulnerable dependencies promptly
+
+  # Build Docker Image
+  build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    # TODO: Only build if tests pass
+    # WHY: Don't build images with broken code
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+        # TODO: Enable advanced Docker features
+        # WHY: Multi-platform builds and caching
+      
+      - name: Login to Docker Registry (if deploying)
+        # TODO: Uncomment if pushing to registry
+        # uses: docker/login-action@v2
+        # with:
+        #   username: ${{ secrets.DOCKER_USERNAME }}
+        #   password: ${{ secrets.DOCKER_PASSWORD }}
+        # SECURITY: Use GitHub Secrets for credentials
+        run: echo "Docker login would happen here"
+      
+      - name: Build Docker image
+        run: |
+          docker build -f infra/Dockerfile -t mental-health-classifier:${{ github.sha }} .
+          # TODO: Build Docker image
+          # WHY: Create deployable container
+          # SECURITY: Scan image for vulnerabilities before deployment
+      
+      - name: Push Docker image (if on main branch)
+        # TODO: Push to registry on main branch
+        # run: docker push mental-health-classifier:${{ github.sha }}
+        # SECURITY: Only push if security scans pass
+        if: github.ref == 'refs/heads/main'
+        run: echo "Docker push would happen here"
+
+  # Smoke Tests (optional, run after deployment)
+  # smoke-tests:
+  #   name: Smoke Tests
+  #   runs-on: ubuntu-latest
+  #   needs: [build]
+  #   # TODO: Run smoke tests against deployed environment
+  #   # WHY: Verify deployment works
+  #   steps:
+  #     - name: Run smoke tests
+  #       run: |
+  #         # TODO: Test deployed API endpoints
+  #         # curl http://deployed-api-url/health
+  #         echo "Smoke tests would run here"
+  #       # SECURITY: Don't expose deployment URLs in logs
+
+# TODO: Add deployment job (if automated deployment is configured)
+# deploy:
+#   name: Deploy to Production
+#   runs-on: ubuntu-latest
+#   needs: [build, security]
+#   if: github.ref == 'refs/heads/main'
+#   environment: production
+#   # TODO: Configure deployment steps
+#   # SECURITY: Use deployment secrets, validate before deploying
+

@@ -1,0 +1,144 @@
+# Training Configuration File
+# TODO: Customize these values based on your dataset and requirements
+# WHY: Centralized configuration makes it easy to reproduce experiments and tune hyperparameters
+# SECURITY: Never commit actual data paths or secrets to version control
+
+# Experiment tracking
+run_name: "baseline_experiment_001"
+seed: 42  # TODO: Set random seed for reproducibility
+# WHY: Ensures consistent results across runs
+# SECURITY: Seed value doesn't need to be secret
+
+# Data configuration
+data:
+  train_path: "data/processed/train.csv"
+  # TODO: Specify path to training data
+  # WHY: Training requires labeled data
+  # SECURITY: Validate data paths are in allowed directories
+  
+  val_path: "data/processed/val.csv"
+  # TODO: Specify path to validation data (optional)
+  # WHY: Validation set needed for model evaluation and early stopping
+  # SECURITY: Validate validation data paths
+  
+  test_path: "data/processed/test.csv"
+  # TODO: Specify path to test data (optional, used only for final evaluation)
+  # WHY: Final evaluation on held-out test set
+  # SECURITY: Test data should not be used during training
+  
+  context_size: 5
+  # TODO: Number of utterances to include as context for session-level classification
+  # WHY: Balances context information with input length
+  # HINT: Typical values: 3-10 for session aggregation
+
+# Model configuration
+model:
+  type: "baseline"  # Options: "baseline", "lstm", "bert"
+  # TODO: Choose model type based on your needs
+  # WHY: Different models have different performance/speed trade-offs
+  # HINT: Start with "baseline" for fast iteration, use "bert" for best accuracy
+  
+  save_path: "models/baseline_model.pkl"
+  # TODO: Path where trained model will be saved
+  # WHY: Need to save model for inference
+  # SECURITY: Validate save path is in allowed directory
+
+# Baseline model specific settings
+baseline:
+  model_type: "logistic_regression"  # Options: "logistic_regression", "svm", "random_forest"
+  max_features: 20000
+  # TODO: Maximum TF-IDF features (vocabulary size)
+  # WHY: Controls model complexity and memory usage
+  # HINT: Start with 10000-20000, increase if you have large vocabulary
+  
+  class_weight: "balanced"
+  # TODO: Handle class imbalance
+  # WHY: Mental health categories may be imbalanced
+  # HINT: "balanced" automatically weights classes by frequency
+
+# LSTM model specific settings
+lstm:
+  embedding_dim: 300
+  hidden_dim: 256
+  num_layers: 2
+  bidirectional: true
+  dropout: 0.3
+  # TODO: LSTM architecture hyperparameters
+  # WHY: Control model capacity and regularization
+  # HINT: Start with default values, tune based on validation performance
+
+# BERT model specific settings
+bert:
+  model_name: "bert-base-uncased"
+  # TODO: HuggingFace model identifier
+  # WHY: Different BERT variants have different performance/speed trade-offs
+  # HINT: Options: "bert-base-uncased", "roberta-base", "distilbert-base-uncased"
+  
+  max_length: 512
+  # TODO: Maximum sequence length (BERT limit is 512)
+  # WHY: Longer sequences capture more context but are slower
+  # SECURITY: Validate max_length doesn't cause memory issues
+  
+  num_epochs: 3
+  # TODO: Number of training epochs
+  # WHY: More epochs may improve performance but risk overfitting
+  # HINT: Start with 3-5 epochs, use early stopping
+  
+  batch_size: 16
+  # TODO: Batch size (adjust for GPU memory)
+  # WHY: Larger batches are faster but need more memory
+  # HINT: Common values: 8-32 depending on GPU
+  
+  learning_rate: 2.0e-5
+  # TODO: Learning rate for fine-tuning
+  # WHY: BERT typically uses small learning rates (2e-5 to 5e-5)
+  # HINT: Too high can cause training instability
+  
+  weight_decay: 0.01
+  # TODO: L2 regularization
+  # WHY: Prevents overfitting
+  # HINT: Typical values: 0.01-0.1
+  
+  warmup_steps: 500
+  # TODO: Learning rate warmup steps
+  # WHY: Gradual learning rate increase stabilizes training
+  # HINT: Usually 10% of total training steps
+  
+  gradient_accumulation_steps: 1
+  # TODO: Accumulate gradients over multiple steps
+  # WHY: Simulates larger batch size when GPU memory is limited
+  # HINT: Effective batch size = batch_size * gradient_accumulation_steps
+
+# Evaluation configuration
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  # TODO: Metrics to compute during evaluation
+  # WHY: Comprehensive performance assessment
+  # HINT: Include both macro and weighted averages for imbalanced datasets
+  
+  save_reports: true
+  reports_dir: "results/"
+  # TODO: Save evaluation reports to files
+  # WHY: Track performance over time and share results
+  # SECURITY: Validate reports directory is writable
+
+# Experiment tracking (optional)
+# TODO: Configure MLflow or DVC for experiment tracking
+# WHY: Track experiments, hyperparameters, and metrics for reproducibility
+# HINT: Uncomment and configure if using experiment tracking
+# mlflow:
+#   tracking_uri: "http://localhost:5000"
+#   experiment_name: "mental_health_classification"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  # TODO: Logging level (DEBUG, INFO, WARNING, ERROR)
+  # WHY: Control verbosity of logs
+  # SECURITY: Never log PII or sensitive data regardless of log level
+  
+  log_dir: "logs/"
+  # TODO: Directory for log files
+  # WHY: Persistent logs for debugging
+  # SECURITY: Validate log directory, ensure logs don't contain sensitive data
+

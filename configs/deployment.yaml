@@ -1,0 +1,119 @@
+# Deployment Configuration File
+# TODO: Configure deployment settings for production environment
+# WHY: Separate configuration from code enables different settings for dev/staging/prod
+# SECURITY: This file may contain sensitive settings - use environment variables for secrets
+
+# Server configuration
+server:
+  host: "0.0.0.0"
+  # TODO: Host to bind server to
+  # WHY: 0.0.0.0 allows external connections (use carefully in production)
+  # SECURITY: In production, consider using reverse proxy instead of binding to 0.0.0.0
+  
+  port: 8000
+  # TODO: Port for API server
+  # WHY: Standard FastAPI default port
+  # SECURITY: Ensure port is not exposed to internet without proper security
+  
+  workers: 1
+  # TODO: Number of worker processes
+  # WHY: More workers handle more concurrent requests
+  # HINT: Typically 2-4 workers per CPU core
+
+# Model configuration
+model:
+  path: "models/production_model.pkl"
+  # TODO: Path to production model file
+  # WHY: Load trained model for inference
+  # SECURITY: Validate model path, ensure model is from trusted source
+  
+  type: "baseline"
+  # TODO: Model type ("baseline", "lstm", "bert")
+  # WHY: Different model types have different loading requirements
+  # SECURITY: Validate model type matches actual model file
+  
+  cache_in_memory: true
+  # TODO: Keep model in memory for faster inference
+  # WHY: Avoid reloading model on each request
+  # SECURITY: Monitor memory usage, especially for large models
+
+# Inference configuration
+inference:
+  batch_size: 32
+  # TODO: Batch size for batch predictions
+  # WHY: Process multiple requests efficiently
+  # SECURITY: Limit batch size to prevent memory exhaustion
+  
+  max_text_length: 10000
+  # TODO: Maximum text length to accept
+  # WHY: Prevent extremely long inputs that could cause issues
+  # SECURITY: Enforce limits to prevent resource exhaustion
+  
+  timeout_seconds: 30
+  # TODO: Maximum time for a single prediction request
+  # WHY: Prevent hanging requests
+  # SECURITY: Timeout prevents resource exhaustion attacks
+
+# Security configuration
+security:
+  enable_cors: true
+  # TODO: Enable CORS for webapp access
+  # WHY: Webapp needs to call API from browser
+  # SECURITY: Restrict allowed origins in production, don't allow all origins
+  
+  cors_origins:
+    - "http://localhost:8501"
+    # TODO: Allowed CORS origins (list)
+    # WHY: Restrict API access to specific domains
+    # SECURITY: In production, use actual domain names, not localhost
+  
+  enable_rate_limiting: true
+  # TODO: Enable rate limiting
+  # WHY: Prevent API abuse and resource exhaustion
+  # SECURITY: Essential for production deployments
+  
+  rate_limit_per_minute: 60
+  # TODO: Maximum requests per minute per IP
+  # WHY: Balance between usability and abuse prevention
+  # SECURITY: Adjust based on expected usage and resources
+  
+  enable_authentication: false
+  # TODO: Enable API authentication
+  # WHY: Protect API from unauthorized access in production
+  # SECURITY: Set to true in production, implement proper auth (OAuth, API keys, etc.)
+
+# Logging configuration
+logging:
+  level: "INFO"
+  # TODO: Logging level for production
+  # WHY: Balance between useful logs and performance
+  # SECURITY: Never log PII or user inputs, even at DEBUG level
+  
+  log_file: "logs/api.log"
+  # TODO: Path to log file
+  # WHY: Persistent logs for monitoring and debugging
+  # SECURITY: Ensure log directory is secure and logs don't contain sensitive data
+  
+  log_requests: true
+  # TODO: Log API requests (without PII)
+  # WHY: Monitor API usage and debug issues
+  # SECURITY: Log metadata only (timestamp, endpoint, response code), never log request body
+
+# Monitoring configuration (optional)
+# TODO: Configure monitoring tools if available
+# WHY: Track API performance and errors in production
+# HINT: Uncomment and configure if using monitoring tools
+# monitoring:
+#   enable_prometheus: false
+#   prometheus_port: 9090
+#   enable_grafana: false
+
+# Environment-specific settings
+# TODO: Use environment variables for sensitive settings
+# WHY: Don't hardcode secrets in config files
+# SECURITY: Use environment variables or secrets management for:
+#   - API keys
+#   - Database credentials
+#   - Authentication tokens
+#   - Encryption keys
+
